@@ -1,8 +1,8 @@
 // Prospective event types: profiles of the Shared Signals Framework that are still being drafted.
-// They render on /events/ under a "prospective" banner and are deliberately kept out of EVENTS, so
-// the sample Transmitter does not advertise them in events_supported, the sample Receiver does not
-// offer them, and the validator does not treat them as known. Event names, claims and values change
-// between drafts, so re-check `source` before relying on anything here.
+// They render on /events/ under a "prospective" banner and are kept out of EVENTS. WISE's events are
+// enabled in the playground (see playground.ts): the sample Transmitter advertises and sends them, the
+// sample Receiver can request them, and the validator checks them. IITP and MLE are listed only.
+// Event names, claims and values change between drafts, so re-check `source` before relying on anything here.
 //
 // Summaries are ours; each draft is the only authority for its events, and none is a final specification.
 
@@ -30,7 +30,7 @@ export const PROSPECTIVE_PROFILES: ProspectiveProfile[] = [
     title: 'Workload Identity Security Events (WISE)',
     draft: 'Draft 03',
     source: 'https://github.com/openid/ssf-wise-profile/blob/main/openid-wise-profile-1_0.md',
-    sync: { commit: '7e09dce', checked: '2026-11-01' },
+    sync: { commit: '5faa8d1', checked: '2026-12-15' },
     blurb: 'Security events about non-human identities: the workloads, services and AI agents named by WIMSE or SPIFFE identifiers. WISE covers credential and key lifecycle, workload suspension and degraded trust, trust anchors and federation between trust domains, issuance and validation policy, posture evaluation, runtime detections, and supply-chain provenance. Where CAEP and RISC describe users’ sessions and accounts, WISE describes workloads and the trust domains that issue their credentials. The subject is usually a uri sub_id holding a WIMSE workload identifier, or the bare trust domain (wimse://trust.example.com) for trust, federation and policy events.',
   },
   {

@@ -2,6 +2,8 @@
 // Used by the sample Receiver (on every push) and by the SET inspector.
 
 import { EVENTS, SCIM_PREFIX, uri, type EventType } from '../src/data/events';
+import { WISE_EVENTS } from '../src/data/prospective';
+import { WISE_DRAFT } from '../src/data/playground';
 import { decodeJws, type Decoded, type Jwk, verifyRs256 } from './jose';
 
 export type Level = 'pass' | 'warn' | 'fail';
@@ -21,7 +23,7 @@ export type KeyResolver = (iss: string, kid: string | undefined) => Promise<{ ke
 
 export type Expect = { issuer?: string; audience?: string; contentType?: string | null };
 
-const byUri = new Map<string, EventType>(EVENTS.map((e) => [uri(e), e]));
+const byUri = new Map<string, EventType>([...EVENTS, ...WISE_EVENTS].map((e) => [uri(e), e]));
 const SSF_VERIFICATION = 'https://schemas.openid.net/secevent/ssf/event-type/verification';
 const SSF_STREAM_UPDATED = 'https://schemas.openid.net/secevent/ssf/event-type/stream-updated';
 const SUBJECT_FORMATS = ['account', 'email', 'iss_sub', 'opaque', 'phone_number', 'did', 'uri', 'aliases', 'complex', 'jwt_id', 'saml_assertion_id', 'ip-addresses', 'scim'];
@@ -125,7 +127,8 @@ function checkEvent(type: string, body: any, p: Record<string, any>, add: (id: s
     return;
   }
   const known = byUri.get(type);
-  if (!known) add('event-type', 'warn', `"${type}" is not a CAEP, RISC or SSF event type this tool knows.`);
+  if (!known) add('event-type', 'warn', `"${type}" is not a CAEP, RISC, SCIM, WISE or SSF event type this tool knows.`);
+  else if (known.spec === 'wise') add('event-type', 'pass', `WISE ${known.name}, from the WISE profile ${WISE_DRAFT}: a draft, so its claims may change.`);
   else add('event-type', known.deprecated ? 'warn' : 'pass', `${known.spec.toUpperCase()} ${known.name}${known.deprecated ? ` — ${known.deprecated}` : ''}.`);
 
   const subject = p.sub_id ?? body.subject;
@@ -142,6 +145,15 @@ function checkEvent(type: string, body: any, p: Record<string, any>, add: (id: s
     if (subject?.format !== 'scim' || typeof subject?.uri !== 'string') add('scim-subject', 'fail', 'SCIM events (RFC 9967 §2.1) need a sub_id with format "scim" and the resource’s relative uri, e.g. "/Users/2b2f…".');
     else add('scim-subject', 'pass', `SCIM subject ${subject.uri}.`);
     if ('data' in body && 'attributes' in body) add('scim-payload', 'fail', 'A SCIM event carries "data" (:full) or "attributes" (:notice), never both (RFC 9967 §2.4).');
+  }
+
+  // WISE §7: subjects are uri sub_ids holding a WIMSE workload identifier or trust domain.
+  if (known?.spec === 'wise') {
+    if (subject?.format !== 'uri' || typeof subject?.uri !== 'string') add('wise-subject', 'warn', 'WISE events name their subject with a "uri" sub_id holding a WIMSE workload identifier or trust domain, e.g. "wimse://trust.example.com/workload/payment-service".');
+    else add('wise-subject', 'pass', `WISE subject ${subject.uri}.`);
+    if (body.event_timestamp !== undefined && typeof body.event_timestamp !== 'number') add('event_timestamp', 'fail', 'event_timestamp must be a NumericDate (seconds since the epoch).');
+    for (const k of ['reason_admin', 'reason_user'])
+      if (body[k] !== undefined && (!body[k] || typeof body[k] !== 'object' || Array.isArray(body[k]))) add(k, 'fail', `WISE requires ${k} to be a language-keyed object such as {"en": "…"}, never a plain string.`);
   }
 
   if (type === SSF_VERIFICATION || type === SSF_STREAM_UPDATED) {

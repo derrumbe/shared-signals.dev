@@ -2,8 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import Credentials from '../../components/Credentials.astro';
 import Account from '../../components/Account.astro';
-import { EVENTS, uri } from '../../data/events';
-const events = EVENTS.filter((e) => e.spec !== 'ssf').map((e) => ({ uri: uri(e), name: e.name, spec: e.spec, deprecated: !!e.deprecated }));
+import { PLAYGROUND_EVENTS, isDraft, uri } from '../../data/playground';
+const events = PLAYGROUND_EVENTS.map((e) => ({ uri: uri(e), name: e.name, spec: e.spec, deprecated: !!e.deprecated, draft: isDraft(e) }));
 ---
 <Base title="Sample Receiver" description="Play the SSF Receiver: get a push endpoint (RFC 8935), create and manage streams on the sample Transmitter, and see every SET decoded and checked against SSF, CAEP and the CAEP Interoperability Profile.">
   <p class="eyebrow"><a href="/playground/">Playground</a> · Receiver</p>
@@ -52,9 +52,9 @@ const events = EVENTS.filter((e) => e.spec !== 'ssf').map((e) => ({ uri: uri(e),
     <label class="field"><span><code>description</code></span><input type="text" id="description" placeholder="e.g. Session revocation test" maxlength="256" />
       <small>Shown in the stream lists on both pages. Left empty, one is made up from the delivery method and time.</small></label>
     <details>
-      <summary style="cursor:pointer;font-size:.9rem"><code>events_requested</code> — all CAEP, RISC and SCIM events by default</summary>
+      <summary style="cursor:pointer;font-size:.9rem"><code>events_requested</code> — all CAEP, RISC, SCIM and WISE (draft) events by default</summary>
       <div class="radios" style="margin:.6rem 0;font-size:.85rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))">
-        {events.map((e) => <label><input type="checkbox" name="events_requested" value={e.uri} checked={!e.deprecated} /> <span class={`tag ${e.spec}`}>{e.spec}</span> {e.name}</label>)}
+        {events.map((e) => <label><input type="checkbox" name="events_requested" value={e.uri} checked={!e.deprecated} /> <span class={`tag ${e.spec}`}>{e.spec}{e.draft ? ' · draft' : ''}</span> {e.name}</label>)}
       </div>
     </details>
     <div class="actions" style="margin:1rem 0 0"><button class="btn primary" id="create-stream">Create stream</button></div>
@@ -89,7 +89,7 @@ const events = EVENTS.filter((e) => e.spec !== 'ssf').map((e) => ({ uri: uri(e),
       <li><strong>Signature</strong>: keys found by SSF discovery from the SET’s <code>iss</code>
         (<code>/.well-known/ssf-configuration</code> → <code>jwks_uri</code>).</li>
       <li><strong>Claims</strong>: <code>iss</code>, <code>aud</code>, <code>iat</code>, <code>jti</code>, a top-level <code>sub_id</code>, no <code>sub</code> or <code>exp</code>, <code>txn</code> recommended.</li>
-      <li><strong>Event</strong>: exactly one event, a known type, its required claims, and <code>reason_admin</code> on CAEP events.</li>
+      <li><strong>Event</strong>: exactly one event, a known type, its required claims, and <code>reason_admin</code> on CAEP events. <a href="/events/#wise">WISE</a> (draft) events also need <code>event_timestamp</code> and a <code>uri</code> subject.</li>
     </ul>
     <p>A SET that fails gets <code>400</code> with an RFC 8935 error (<code>invalid_key</code>, <code>invalid_issuer</code>, <code>invalid_audience</code>,
     <code>invalid_request</code>); one that passes gets <code>202 Accepted</code>. Warnings don’t cause a rejection.

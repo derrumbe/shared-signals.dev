@@ -2,25 +2,25 @@
 import Base from '../../layouts/Base.astro';
 import Credentials from '../../components/Credentials.astro';
 import Account from '../../components/Account.astro';
-import { EVENTS, uri } from '../../data/events';
+import { PLAYGROUND_EVENTS, isDraft, uri } from '../../data/playground';
 
-// Event picker data: every CAEP, RISC and SCIM type, with the catalogue's example claims as a starting point.
-const events = EVENTS.filter((e) => e.spec !== 'ssf').map((e) => {
+// Event picker data: every CAEP, RISC, SCIM and WISE type, with the catalogue's example claims as a starting point.
+const events = PLAYGROUND_EVENTS.map((e) => {
   const ex = e.example as any;
   const body = ex?.events ? { ...(Object.values(ex.events)[0] as object) } : {};
   delete (body as any).event_timestamp;
   // The CAEP Interoperability Profile (§2.5) allows only email and iss_sub subjects (opaque is for
   // Verification only), so examples using anything else start from an email subject instead. SCIM events
-  // keep their "scim" subject, which RFC 9967 requires.
-  const sub_id = e.spec === 'scim' || ['email', 'iss_sub'].includes(ex?.sub_id?.format) ? ex.sub_id : { format: 'email', email: 'alice@example.com' };
-  return { uri: uri(e), name: e.name, spec: e.spec, deprecated: !!e.deprecated, sub_id, body };
+  // keep their "scim" subject, which RFC 9967 requires, and WISE events their WIMSE uri subject.
+  const sub_id = e.spec === 'scim' || e.spec === 'wise' || ['email', 'iss_sub'].includes(ex?.sub_id?.format) ? ex.sub_id : { format: 'email', email: 'alice@example.com' };
+  return { uri: uri(e), name: e.name, spec: e.spec, deprecated: !!e.deprecated, draft: isDraft(e), sub_id, body };
 });
 ---
-<Base title="Sample Transmitter" description="A live SSF Transmitter built to the CAEP Interoperability Profile. Fire any CAEP, RISC or SCIM event at your streams and watch it go out.">
+<Base title="Sample Transmitter" description="A live SSF Transmitter built to the CAEP Interoperability Profile. Fire any CAEP, RISC, SCIM or WISE event at your streams and watch it go out.">
   <p class="eyebrow"><a href="/playground/">Playground</a> · Transmitter</p>
   <h1>Sample Transmitter</h1>
   <p class="lede">A live SSF Transmitter at <code>https://shared-signals.dev</code>, built to the
-  <a href="/specs/caep-interop/">CAEP Interoperability Profile</a>. This page plays the Transmitter’s side: fire any CAEP, RISC or SCIM event
+  <a href="/specs/caep-interop/">CAEP Interoperability Profile</a>. This page plays the Transmitter’s side: fire any CAEP, RISC, SCIM or <a href="/events/#wise">WISE</a> (draft) event
   at your streams, change a stream’s status as the Transmitter, and see each delivery.</p>
 
   <div class="callout prose">
@@ -49,13 +49,13 @@ const events = EVENTS.filter((e) => e.spec !== 'ssf').map((e) => {
     <div class="row">
       <label class="field"><span>Stream</span><select id="fire-stream"><option value="">All my streams</option></select></label>
       <label class="field"><span>Event type</span><select id="fire-type">
-        {events.map((e) => <option value={e.uri}>{e.spec.toUpperCase()} · {e.name}{e.deprecated ? ' (deprecated)' : ''}</option>)}
+        {events.map((e) => <option value={e.uri}>{e.spec.toUpperCase()} · {e.name}{e.deprecated ? ' (deprecated)' : ''}{e.draft ? ' (draft)' : ''}</option>)}
       </select></label>
     </div>
     <div class="row">
       <label class="field"><span><code>sub_id</code></span><textarea id="fire-sub" rows="6" spellcheck="false"></textarea></label>
       <label class="field"><span>Event claims</span><textarea id="fire-body" rows="6" spellcheck="false"></textarea>
-        <small>CAEP events get <code>event_timestamp</code> = now and, if you leave it out, a <code>reason_admin</code>. SCIM events (<a href="/events/#scim">RFC 9967</a>) need a <code>scim</code> subject with the resource’s <code>uri</code>.</small></label>
+        <small>CAEP events get <code>event_timestamp</code> = now and, if you leave it out, a <code>reason_admin</code>. SCIM events (<a href="/events/#scim">RFC 9967</a>) need a <code>scim</code> subject with the resource’s <code>uri</code>. WISE events (<a href="/events/#wise">draft</a>) get <code>event_timestamp</code> = now and use a <code>uri</code> subject holding a WIMSE identifier.</small></label>
     </div>
     <button class="btn primary" id="fire-btn">Send</button>
     <div class="out" id="fire-out"></div>

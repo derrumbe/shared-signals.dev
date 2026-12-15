@@ -6,7 +6,8 @@
 // RS256-signed SETs with exactly one event each.
 
 import { DurableObject } from 'cloudflare:workers';
-import { EVENTS, SCIM_PREFIX, uri } from '../src/data/events';
+import { SCIM_PREFIX, uri } from '../src/data/events';
+import { PLAYGROUND_EVENTS } from '../src/data/playground';
 import { getSigner, randomId } from './jose';
 import { challenge } from './auth';
 import { error, reply, type Reply } from './http';
@@ -18,8 +19,8 @@ export const POLL = 'urn:ietf:rfc:8936';
 const VERIFICATION = 'https://schemas.openid.net/secevent/ssf/event-type/verification';
 const STREAM_UPDATED = 'https://schemas.openid.net/secevent/ssf/event-type/stream-updated';
 
-/** Every CAEP, RISC and SCIM (RFC 9967) event type in the catalogue. SSF's own events are always sendable. */
-export const EVENTS_SUPPORTED = EVENTS.filter((e) => e.spec !== 'ssf').map(uri);
+/** Every CAEP, RISC and SCIM (RFC 9967) event type in the catalogue, plus the WISE draft's. SSF's own events are always sendable. */
+export const EVENTS_SUPPORTED = PLAYGROUND_EVENTS.map(uri);
 
 const MAX_STREAMS = 10;
 const MAX_QUEUE = 50;
@@ -356,7 +357,7 @@ export class Transmitter extends DurableObject<Env> {
   async fire(c: Ctx, body: Record<string, any>): Promise<Reply> {
     const g = await this.guard(c); if (g) return g;
     const type = EVENTS_SUPPORTED.find((u) => u === body.event_type || u.endsWith(`/${body.event_type}`) || u === SCIM_PREFIX + body.event_type);
-    if (!type) return error(400, 'invalid_request', 'event_type must be one of the CAEP, RISC or SCIM event types in events_supported.');
+    if (!type) return error(400, 'invalid_request', 'event_type must be one of the CAEP, RISC, SCIM or WISE event types in events_supported.');
     const p = subjectProblem(body.sub_id); if (p) return error(400, 'invalid_request', `sub_id: ${p.replace('subject ', '')}.`);
     const event = body.event ?? {};
     if (!event || typeof event !== 'object' || Array.isArray(event)) return error(400, 'invalid_request', 'event must be a JSON object holding the event’s claims.');
@@ -375,6 +376,11 @@ export class Transmitter extends DurableObject<Env> {
       notes.push('Added reason_admin, which the CAEP Interoperability Profile requires.');
     }
     if (type.includes('/caep/') && event.event_timestamp === undefined) event.event_timestamp = now();
+    // WISE requires event_timestamp on every event.
+    if (type.includes('/wise/') && event.event_timestamp === undefined) {
+      event.event_timestamp = now();
+      notes.push('Added event_timestamp, which the WISE draft requires on every event.');
+    }
 
     const targets = isStr(body.stream_id) && body.stream_id ? [await this.stream(body.stream_id)].filter(Boolean) as Stream[] : await this.streams();
     if (!targets.length) return error(404, 'not_found', isStr(body.stream_id) && body.stream_id ? `No stream "${body.stream_id}".` : 'Create a stream first.');

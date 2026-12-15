@@ -132,6 +132,15 @@ const scimPolled = await call('POST', `/ssf/poll/${psid}`, { token: readTok, bod
 const scimSet = Object.values(scimPolled.json?.sets ?? {})[0];
 const scimInsp = await call('POST', '/api/inspect', { body: { set: scimSet, audience: 'smoke-test' } });
 ok(scimInsp.json?.verdict === 'pass', 'inspector passes our SCIM SET', scimInsp.json?.checks?.filter((c) => c.level !== 'pass'));
+await call('POST', `/ssf/poll/${psid}`, { token, body: { ack: Object.keys(scimPolled.json?.sets ?? {}), maxEvents: 0 } });
+
+// WISE (draft) workload events: a WIMSE uri subject, event_timestamp added by the Transmitter
+const wise = await call('POST', '/api/events', { token, body: { stream_id: psid, event_type: 'credential-compromised', sub_id: { format: 'uri', uri: 'wimse://trust.example.com/workload/payment-service' }, event: { credential_type: 'wit' } } });
+ok(wise.status === 200 && wise.json.event_type === 'https://schemas.openid.net/secevent/wise/event-type/credential-compromised' && wise.json.results[0]?.outcome === 'queued', 'fire WISE event', wise.json);
+const wisePolled = await call('POST', `/ssf/poll/${psid}`, { token: readTok, body: { maxEvents: 5, returnImmediately: true } });
+const wiseSet = Object.values(wisePolled.json?.sets ?? {})[0];
+const wiseInsp = await call('POST', '/api/inspect', { body: { set: wiseSet, audience: 'smoke-test' } });
+ok(wiseInsp.json?.verdict === 'pass' && wiseInsp.json.eventType?.includes('/wise/'), 'inspector passes our WISE SET', wiseInsp.json?.checks?.filter((c) => c.level !== 'pass'));
 
 // Delete + revoke
 ok((await call('DELETE', `/ssf/stream?stream_id=${psid}`, { token })).status === 204, 'delete stream');

@@ -47,8 +47,9 @@ const prospective = PROSPECTIVE_PROFILES.map((p) => {
       <p><strong>Under development.</strong> These event types come from profiles of the Shared Signals Framework that are still
       being drafted. They are not final OpenID specifications: names, URIs, claims and values can change, or be dropped, from one
       draft to the next. They are listed so implementers can follow the work and give feedback.</p>
-      <p>The sample <a href="/playground/">Transmitter and Receiver</a> do not send, accept or validate them, and they are not in
-      the Transmitter’s <code>events_supported</code>.</p>
+      <p><strong>WISE events are live in the <a href="/playground/">playground</a></strong>: the sample Transmitter lists them in
+      <code>events_supported</code> and can send them, the sample Receiver can request them, and the SET inspector checks them
+      against the draft. IITP and MLE events are listed here only; the playground does not send or validate them.</p>
     </div>
 
     {prospective.map((p) => (
