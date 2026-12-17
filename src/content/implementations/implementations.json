@@ -253,5 +253,19 @@
     "url": "https://easyssf.org/",
     "source": "https://github.com/easyssf",
     "summary": "Adds an SSF Receiver to an application: verifies SETs, skips duplicates, and acts on CAEP, RISC and SCIM events by rejecting revoked access tokens and ending sessions, handing everything else to your handlers. Push and poll delivery and stream management. Spring Boot starter, Quarkus extension and plain Java library, with ports for ASP.NET Core, Go (net/http) and Rust (axum, actix-web). Tested against the OpenID conformance suite."
+  },
+  {
+    "id": "ssfgo",
+    "name": "SSFgo",
+    "vendor": "IDFoundry",
+    "kind": "library",
+    "roles": ["transmitter", "receiver"],
+    "profiles": ["SSF", "CAEP", "RISC", "SCIM Events"],
+    "delivery": ["push", "poll"],
+    "language": "Go",
+    "license": "MIT",
+    "url": "https://pkg.go.dev/github.com/idfoundry/ssfgo",
+    "source": "https://github.com/IDFoundry/SSFgo",
+    "summary": "Go applications can embed an SSF Transmitter or Receiver to manage streams, sign and verify Security Event Tokens, and handle typed CAEP, RISC and SCIM events. Both roles are tested against the OpenID Foundation conformance suite."
   }
 ]
